@@ -1,8 +1,8 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ring Flick</title><meta name="description" content="黄色い輪を弾いて、7枚の駒を何打で落とせる？"><meta name="twitter:card" content="summary"><meta property="og:title" content="Ring Flick｜7枚を何打で落とせる？">
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>動画でみかけるやつ１</title><meta name="description" content="黄色い輪を弾いて、7枚の駒を何打で落とせる？"><meta name="twitter:card" content="summary"><meta property="og:title" content="動画でみかけるやつ１｜7枚を何打で落とせる？">
 <style>
-body{margin:0;background:radial-gradient(ellipse at top,#23483f,#0b201e);color:#ffefd1;font:16px system-ui;display:grid;place-items:center;min-height:100svh}main{width:min(94vw,70svh,610px);text-align:center}header,footer{display:flex;align-items:center;justify-content:space-between}h1{font:italic bold 30px Georgia;margin:12px 0}b{color:#ffc973;font-size:19px}canvas{width:100%;touch-action:none;display:block;cursor:crosshair}button{border:1px solid #ffffff55;background:#ffffff09;color:inherit;border-radius:20px;padding:8px 15px}p{margin:4px 0 14px}footer{font-size:14px;color:#d3e4d8}meter{width:30%;accent-color:#ffbd51}
-</style><main><a style="color:#ffedbd;text-decoration:none" href="index.html">カテトイズ</a><header><h1>Ring Flick</h1><span>残り <b id="left"></b> 枚　<b id="count"></b> 打</span></header>
-<canvas id="board" width="1400" height="1520"></canvas><p id="msg"></p><button id="share" hidden style="background:#ffe183;color:#102e25;margin-bottom:12px">結果をXでシェア</button><footer>強さ <meter max="1" id="power"></meter><button id="undo">一手戻す</button><button id="reset">最初から</button></footer></main>
+body{margin:0;background:radial-gradient(ellipse at top,#23483f,#0b201e);color:#ffefd1;font:16px system-ui;display:grid;place-items:center;min-height:100svh}main{width:min(94vw,70svh,610px);text-align:center}header,footer{display:flex;align-items:center;justify-content:space-between}h1{font:800 clamp(16px,5vw,26px) system-ui;margin:12px 0}b{color:#ffc973;font-size:19px}canvas{width:100%;touch-action:none;display:block;cursor:crosshair}button{border:1px solid #ffffff55;background:#ffffff09;color:inherit;border-radius:20px;padding:8px 15px}p{margin:4px 0 14px}footer{font-size:14px;color:#d3e4d8}meter{width:30%;accent-color:#ffbd51}
+header{flex-wrap:wrap;justify-content:space-evenly;gap:4px 10px}#stop{background:#ffdc65;color:#16382e;font-weight:bold;padding:9px 24px;margin-bottom:9px}#msg{min-height:40px;align-content:center;margin:0 0 9px}button{touch-action:manipulation}@media(max-width:380px){button{padding:8px}meter{width:22%}}</style><main><a style="color:#ffedbd;text-decoration:none" href="index.html">カテトイズ</a><header><h1>動画でみかけるやつ１</h1><span>残り <b id="left"></b> 枚　<b id="count"></b> 打</span></header>
+<canvas id="board" width="1400" height="1520"></canvas><button hidden id="stop">■　全部止める</button><p id="msg"></p><button id="share" hidden style="background:#ffe183;color:#102e25;margin-bottom:12px">結果をXでシェア</button><footer>強さ <meter max="1" id="power"></meter><button id="undo">一手戻す</button><button id="reset">最初から</button></footer></main>
 <script>
 const $=id=>document.getElementById(id),c=$('board'),g=c.getContext('2d'),D=Math.hypot,holes=[[55,55],[645,55],[55,645],[645,645]]
 g.scale(2,2)
@@ -35,7 +35,7 @@ let a=pieces[i],b=pieces[j],x=a.x-b.x,y=a.y-b.y,d=D(x,y)||.001,h=(a.r+b.r-d)/2
 if(h<=0)continue
 x/=d;y/=d;a.x+=x*h;a.y+=y*h;b.x-=x*h;b.y-=y*h
 let k=Math.min(0,((a.u-b.u)*x+(a.v-b.v)*y)*.96)
-let ma=a===s?1.95:1,mb=b===s?1.95:1,A=2*k*mb/(ma+mb),B=2*k*ma/(ma+mb);a.u-=x*A;a.v-=y*A;b.u+=x*B;b.v+=y*B}
+let ma=a===s?3.6:1,mb=b===s?3.6:1,A=2*k*mb/(ma+mb),B=2*k*ma/(ma+mb);a.u-=x*A;a.v-=y*A;b.u+=x*B;b.v+=y*B}
 if(!pieces.some(p=>p.u||p.v))ready()}
 function circle(x,y,r,col,w=0){
 g.beginPath();g.arc(x,y,r,0,Math.PI*2)
@@ -74,7 +74,7 @@ for(let i=52;i<460;i+=16){let X=s.x+x*i/d,Y=s.y+y*i/d;if(Math.min(X,Y,700-X,700-
 circle(s.x-x,s.y-y,12,'#fff4cc',4)}
 let n=pieces.filter(p=>p!==s).length
 $('share').hidden=!!n||moving;$('left').textContent=n;$('count').textContent=shots
-$('msg').textContent=moving?'駒が止まるまでお待ちください':!n?shots+' 打でクリア！':drag?'離して発射 ・ 輪に戻すとキャンセル':'黄色い輪を狙う方向と逆に引いて、離す'
+$('stop').hidden=!moving;$('msg').hidden=moving;$('msg').textContent=moving?'':!n?shots+' 打でクリア！':drag?'離して発射 ・ 輪に戻すとキャンセル':'黄色い輪を狙う方向と逆に引いて、離す'
 $('undo').disabled=!historyList.length||moving}
 function point(e){let a=c.getBoundingClientRect();return [(e.clientX-a.left)*700/a.width,(e.clientY-a.top)*700/a.width]}
 c.onpointerdown=e=>{if(moving||drag||!pieces.length)return
@@ -90,11 +90,13 @@ let {x,y,d}=drag;drag=null
 if(d<10){$('power').value=0;draw();return}
 historyList.push(pieces.filter(p=>p!==s).map(p=>({...p})))
 let k=Math.min(9,1305/d);s.u=x*k;s.v=y*k;moving=true;shots++;draw()}
+$('stop').onclick=()=>{if(!moving)return;for(const p of pieces){p.u=p.v=0}acc=0;ready()}
 $('reset').onclick=setup
 $('undo').onclick=()=>{if(!moving&&historyList.length){pieces=historyList.pop();shots--;ready()}}
 let last=0,acc=0
 function frame(t){if(moving){acc+=Math.min(50,t-last)*.24;while(acc>=1&&moving){step();acc--}draw()}else acc=0;last=t;requestAnimationFrame(frame)}
-$('share').onclick=()=>window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent('Ring Flick、7枚を'+shots+'打でクリア！ #RingFlick')+(location.protocol==='https:'?'&url='+encodeURIComponent(location.origin+location.pathname):''),'_blank','noopener,noreferrer')
+$('share').onclick=()=>window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent('動画でみかけるやつ１、7枚を'+shots+'打でクリア！ #カテトイズ')+(location.protocol==='https:'?'&url='+encodeURIComponent(location.origin+location.pathname):''),'_blank','noopener,noreferrer')
 setup();requestAnimationFrame(frame)
 </script></html>
+
 
