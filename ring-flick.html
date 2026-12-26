@@ -95,8 +95,9 @@ $('reset').onclick=setup
 $('undo').onclick=()=>{if(!moving&&historyList.length){pieces=historyList.pop();shots--;ready()}}
 let last=0,acc=0
 function frame(t){if(moving){acc+=Math.min(50,t-last)*.24;while(acc>=1&&moving){step();acc--}draw()}else acc=0;last=t;requestAnimationFrame(frame)}
-$('share').onclick=()=>window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent('動画でみかけるやつ１、7枚を'+shots+'打でクリア！ #カテトイズ')+(location.protocol==='https:'?'&url='+encodeURIComponent(location.origin+location.pathname):''),'_blank','noopener,noreferrer')
+$('share').onclick=()=>window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(shots+'打でクリア\n#カテトイズ\nhttps://catechin-chemical.github.io/kate-toys/ring-flick.html'),'_blank','noopener,noreferrer')
 setup();requestAnimationFrame(frame)
 </script></html>
+
 
 
