@@ -1,0 +1,100 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ring Flick</title><meta name="description" content="黄色い輪を弾いて、7枚の駒を何打で落とせる？"><meta name="twitter:card" content="summary"><meta property="og:title" content="Ring Flick｜7枚を何打で落とせる？">
+<style>
+body{margin:0;background:radial-gradient(ellipse at top,#23483f,#0b201e);color:#ffefd1;font:16px system-ui;display:grid;place-items:center;min-height:100svh}main{width:min(94vw,70svh,610px);text-align:center}header,footer{display:flex;align-items:center;justify-content:space-between}h1{font:italic bold 30px Georgia;margin:12px 0}b{color:#ffc973;font-size:19px}canvas{width:100%;touch-action:none;display:block;cursor:crosshair}button{border:1px solid #ffffff55;background:#ffffff09;color:inherit;border-radius:20px;padding:8px 15px}p{margin:4px 0 14px}footer{font-size:14px;color:#d3e4d8}meter{width:30%;accent-color:#ffbd51}
+</style><main><a style="color:#ffedbd;text-decoration:none" href="index.html">カテトイズ</a><header><h1>Ring Flick</h1><span>残り <b id="left"></b> 枚　<b id="count"></b> 打</span></header>
+<canvas id="board" width="1400" height="1520"></canvas><p id="msg"></p><button id="share" hidden style="background:#ffe183;color:#102e25;margin-bottom:12px">結果をXでシェア</button><footer>強さ <meter max="1" id="power"></meter><button id="undo">一手戻す</button><button id="reset">最初から</button></footer></main>
+<script>
+const $=id=>document.getElementById(id),c=$('board'),g=c.getContext('2d'),D=Math.hypot,holes=[[55,55],[645,55],[55,645],[645,645]]
+g.scale(2,2)
+let pieces,s,shots,drag,moving,historyList
+function disk(x,y,r=15){return {x,y,r,u:0,v:0}}
+function setup(){
+pieces=[{...disk(350,350),white:true}]
+for(let i=0;i<6;i++)pieces.push({...disk(350+34*Math.cos(i*Math.PI/3),350+34*Math.sin(i*Math.PI/3)),white:i%2===0})
+shots=0;historyList=[];ready()}
+function ready(){
+moving=false;drag=null;$('power').value=0
+pieces=pieces.filter(p=>p!==s)
+if(pieces.length){
+outer:for(let y=550;y>=100;y-=52)for(let i=0;i<=10;i++){
+let x=350+Math.ceil(i/2)*(i%2?50:-50)
+if(pieces.every(p=>D(x-p.x,y-p.y)>56)){s=disk(x,y,39);pieces.push(s);break outer}}
+}draw()}
+function step(){
+for(let p of pieces){
+p.x+=p.u/240;p.y+=p.v/240
+let f=Math.max(0,1-(p===s ? .32 : .47)/(D(p.u,p.v)||1));p.u*=f;p.v*=f
+if(p!==s&&holes.some(([x,y])=>D(x-p.x,y-p.y)<23)){p.out=true;continue}
+for(let [a,b] of [['x','u'],['y','v']]){
+let m=36+p.r
+if(p[a]<m||p[a]>700-m){p[a]=Math.max(m,Math.min(700-m,p[a]));p[b]*=p===s?-.965:-.94}
+}}
+pieces=pieces.filter(p=>!p.out)
+for(let i=0;i<pieces.length;i++)for(let j=0;j<i;j++){
+let a=pieces[i],b=pieces[j],x=a.x-b.x,y=a.y-b.y,d=D(x,y)||.001,h=(a.r+b.r-d)/2
+if(h<=0)continue
+x/=d;y/=d;a.x+=x*h;a.y+=y*h;b.x-=x*h;b.y-=y*h
+let k=Math.min(0,((a.u-b.u)*x+(a.v-b.v)*y)*.96)
+let ma=a===s?1.95:1,mb=b===s?1.95:1,A=2*k*mb/(ma+mb),B=2*k*ma/(ma+mb);a.u-=x*A;a.v-=y*A;b.u+=x*B;b.v+=y*B}
+if(!pieces.some(p=>p.u||p.v))ready()}
+function circle(x,y,r,col,w=0){
+g.beginPath();g.arc(x,y,r,0,Math.PI*2)
+if(w){g.strokeStyle=col;g.lineWidth=w;g.stroke()}else{g.fillStyle=col;g.fill()}}
+function box(m,r,col){g.beginPath();g.roundRect(m,m,700-2*m,700-2*m,r);g.fillStyle=col;g.fill()}
+function grad(a,b){let l=g.createLinearGradient(0,0,500,700);l.addColorStop(0,a);l.addColorStop(1,b);return l}
+const stone=document.createElement('canvas')
+stone.width=stone.height=900
+function marble(){
+let ctx=stone.getContext('2d'),im=ctx.createImageData(900,900),seed=123
+let noise=Float32Array.from({length:65536},()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)-.5)
+function n(x,y){x+=512;y+=512;let i=(x&255)+256*(y&255),u=x%1,v=y%1;u*=u*(3-2*u);v*=v*(3-2*v)
+return (1-v)*(noise[i]*(1-u)+noise[(i+1)&65535]*u)+v*(noise[(i+256)&65535]*(1-u)+noise[(i+257)&65535]*u)}
+for(let j=0,k=0;j<900;j++)for(let i=0;i<900;i++){
+let x=(i+j*.66)/155,y=(j-i*.3)/260,f=0
+for(let a=1;a<=64;a*=2)f+=n(x*a,y*a)/a
+let t=Math.abs(n(x+f*.86,y+f*.52)),b=18*f+13*n(x*4,y*3)+14*(1-j/900),v=68/(1+9000*t*t)+22/(1+160*t*t)
+im.data[k++]=9+b*.6+v;im.data[k++]=65+b*1.35+v;im.data[k++]=51+b+v*.88;im.data[k++]=255}
+ctx.putImageData(im,0,0)}
+marble()
+function draw(){
+g.clearRect(0,0,700,760)
+box(3,46,'#030f0d');box(7,43,grad('#fff2ba','#936029'));box(11,39,grad('#163d35','#041412'));box(29,26,grad('#866431','#ffe7a0'));box(34,23,'#031a15')
+g.save();box(36,22,'#104838');g.clip();g.drawImage(stone,0,0,700,700);g.restore()
+for(let r of [83,90,189])circle(350,350,r,'#ffda8680',2)
+for(let y of [150,550]){g.fillStyle='#eac981ab';g.fillRect(130,y-1,440,2);for(let x of [130,570])circle(x,y,11,'#eac981ab',3)}
+for(let [x,y] of holes){circle(x,y,27,'#d8b673');circle(x,y,24,'#13261e');circle(x,y+2,21,'#130f10')}
+for(let p of pieces){
+let {x,y,r}=p
+let l=g.createLinearGradient(x-9,y-r,x+8,y+r)
+if(p===s){l.addColorStop(0,'#fff898');l.addColorStop(.42,'#ffdf00');l.addColorStop(1,'#ffb900');circle(x,y+3,34,'#704300',10);circle(x,y,34,l,10);circle(x,y,37.5,'#fff88a',1.5);circle(x,y,29.5,'#bc7900',1)}
+else{l.addColorStop(0,p.white?'#fff8cb':'#50565a');l.addColorStop(.65,p.white?'#ffe39a':'#101114');l.addColorStop(1,p.white?'#d3a755':'#030508');circle(x,y+3,r,'#05120ecc');circle(x,y,r,l);circle(x,y,14.5,'#fffad388',1);circle(x,y,10,p.white?'#d7b364':'#ffffff35',1)}}
+if(drag&&drag.d>0){
+let {x,y,d}=drag
+for(let i=52;i<460;i+=16){let X=s.x+x*i/d,Y=s.y+y*i/d;if(Math.min(X,Y,700-X,700-Y)<35||pieces.some(p=>p!==s&&D(X-p.x,Y-p.y)<22))break;circle(X,Y,4,'#fff9d2')}
+circle(s.x-x,s.y-y,12,'#fff4cc',4)}
+let n=pieces.filter(p=>p!==s).length
+$('share').hidden=!!n||moving;$('left').textContent=n;$('count').textContent=shots
+$('msg').textContent=moving?'駒が止まるまでお待ちください':!n?shots+' 打でクリア！':drag?'離して発射 ・ 輪に戻すとキャンセル':'黄色い輪を狙う方向と逆に引いて、離す'
+$('undo').disabled=!historyList.length||moving}
+function point(e){let a=c.getBoundingClientRect();return [(e.clientX-a.left)*700/a.width,(e.clientY-a.top)*700/a.width]}
+c.onpointerdown=e=>{if(moving||drag||!pieces.length)return
+let [a,b]=point(e);if(D(a-s.x,b-s.y)>55)return
+c.setPointerCapture(e.pointerId);drag={a,b,id:e.pointerId,d:0};draw()}
+c.onpointermove=e=>{if(drag?.id!==e.pointerId)return
+let [a,b]=point(e),x=drag.a-a,y=drag.b-b,d=D(x,y)
+Object.assign(drag,{x,y,d});$('power').value=Math.min(1,d/145);draw()}
+c.onpointercancel=e=>{if(drag?.id===e.pointerId){drag=null;$('power').value=0;draw()}}
+c.onpointerup=e=>{if(drag?.id!==e.pointerId)return
+c.onpointermove(e)
+let {x,y,d}=drag;drag=null
+if(d<10){$('power').value=0;draw();return}
+historyList.push(pieces.filter(p=>p!==s).map(p=>({...p})))
+let k=Math.min(9,1305/d);s.u=x*k;s.v=y*k;moving=true;shots++;draw()}
+$('reset').onclick=setup
+$('undo').onclick=()=>{if(!moving&&historyList.length){pieces=historyList.pop();shots--;ready()}}
+let last=0,acc=0
+function frame(t){if(moving){acc+=Math.min(50,t-last)*.24;while(acc>=1&&moving){step();acc--}draw()}else acc=0;last=t;requestAnimationFrame(frame)}
+$('share').onclick=()=>window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent('Ring Flick、7枚を'+shots+'打でクリア！ #RingFlick')+(location.protocol==='https:'?'&url='+encodeURIComponent(location.origin+location.pathname):''),'_blank','noopener,noreferrer')
+setup();requestAnimationFrame(frame)
+</script></html>
+
