@@ -1,27 +1,40 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ひとふで｜カテトイズ</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#123e38;background:#f8f6eb;font:16px system-ui;display:grid;place-items:center;min-height:100svh}main{width:min(92vw,62svh,500px);min-width:min(300px,92vw);padding:14px 0;text-align:center}header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}a{color:inherit;font-weight:900;text-decoration:none}small{font:bold 12px monospace;letter-spacing:2px}button{border:1px solid #143c3829;background:transparent;border-radius:28px;color:inherit;padding:10px 14px;font:bold 14px system-ui;cursor:pointer;touch-action:manipulation}button:active{transform:scale(.95)}button:disabled{opacity:.4}section{margin:18px 2px 12px;align-items:baseline}h1{font-size:32px;letter-spacing:.06em;margin:0}b{font:700 21px monospace}#board{aspect-ratio:1;display:grid;grid-template-columns:repeat(5,1fr);position:relative;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;-webkit-tap-highlight-color:transparent}i{margin:5%;border-radius:24%;background:#dce6da;box-shadow:inset 0 -3px #123e380c}i.off{box-shadow:none;background:radial-gradient(circle,#c1c8bb 6%,transparent 7%)}i.on{background:var(--fill)}i.end{background:#ffbe49}svg{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}p{font-size:14px;margin:14px 0 18px}footer button{flex:1;padding:12px 2px}#next{background:#113f38;color:white}#next.win{background:#ffbe49;color:#123e38}.pop{animation:pop .23s ease-out}.wave{animation:wave .48s var(--delay) ease-in-out}@keyframes pop{50%{transform:scale(1.09)}}@keyframes wave{50%{transform:translateY(-8%) scale(1.06);background:#ffd477}}@media(prefers-reduced-motion:reduce){i{animation:none!important}}
-</style>
+nav{display:flex;gap:5px;margin:0 0 12px}nav button{flex:1;padding:7px 0;border-radius:14px;font-size:12px}nav strong{display:block;font-size:16px}nav [aria-pressed=true]{background:#123e38;color:white}main{width:min(92vw,calc(100svh - 310px),500px)}@media(max-height:700px){main{padding:5px 0}section{margin:6px 2px}p{margin:7px 0}h1{font-size:26px}}</style>
 <main><header><a href="index.html">カテトイズ</a><small>TOY 003</small><button id="audio">音 ON</button></header>
 <section><h1>ひとふで</h1><b id="count"></b></section>
-<div id="board" aria-label="黄色いマスから上下左右になぞるパズル"><svg viewBox="0 0 500 500"><polyline id="line" stroke="#fffdf0" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle id="origin" r="12" fill="#fffdf0"/><circle id="tip" r="19" fill="#164239" stroke="#fffdf0" stroke-width="7"/></svg></div>
+<nav aria-label="難易度"><button data-n="5">初級<strong>5×5</strong></button><button data-n="6">中級<strong>6×6</strong></button><button data-n="7">上級<strong>7×7</strong></button><button data-n="8">超上級<strong>8×8</strong></button></nav><div id="board" aria-label="黄色いマスから上下左右になぞるパズル"><svg viewBox="0 0 500 500"><polyline id="line" stroke="#fffdf0" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle id="origin" r="12" fill="#fffdf0"/><circle id="tip" r="19" fill="#164239" stroke="#fffdf0" stroke-width="7"/></svg></div>
 <p id="hint" aria-live="polite"></p><footer><button id="undo">一歩戻る</button><button id="reset">やり直す</button><button id="next">次の問題</button></footer></main>
 <script>
-const $=id=>document.getElementById(id),board=$('board'),x=n=>n%5,y=n=>Math.floor(n/5),near=(a,b)=>Math.abs(x(a)-x(b))+Math.abs(y(a)-y(b))===1
-const cells=Array.from({length:25},(_,i)=>{const c=document.createElement('i');board.insertBefore(c,board.lastElementChild);return c})
+let N=5,cells=[]
+const $=id=>document.getElementById(id),board=$('board'),x=n=>n%N,y=n=>Math.floor(n/N),near=(a,b)=>Math.abs(x(a)-x(b))+Math.abs(y(a)-y(b))===1
+function selectLevel(n){
+if(cells.length&&N===n)return
+N=n;finger=null
+cells.forEach(c=>c.remove())
+board.style.gridTemplateColumns='repeat('+N+',1fr)'
+board.lastElementChild.setAttribute('viewBox','0 0 '+N*100+' '+N*100)
+cells=Array.from({length:N*N},()=>{let c=document.createElement('i');board.insertBefore(c,board.lastElementChild);return c})
+levels.forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.n)===N))
+try{localStorage.setItem('kate.hitofude.size',N)}catch{}
+next()}
 function make(){
-let size=19+Math.floor(Math.random()*5)
-for(let tries=0;tries<40;tries++){
-let a=[Math.floor(Math.random()*25)]
-while(a.length<size){
-let p=a.at(-1),opts=[p-1,p+1,p-5,p+5].filter(n=>n>=0&&n<25&&near(p,n)&&!a.includes(n))
-if(!opts.length)break
-a.push(opts[Math.floor(Math.random()*opts.length)])}
-if(a.length===size)return a}
-return [0,1,2,3,4,9,8,7,6,5,10,15,20,21,16,11,12,17,22,23,24,19,14]}
+let size=N*N-(N-3)-Math.floor(Math.random()*5)
+let a=Array.from({length:N*N},(_,i)=>y(i)*N+(y(i)%2?N-1-x(i):x(i)))
+// Reverse a prefix via an adjacent endpoint to keep a single valid path.
+for(let t=0;t<5*N*N;t++){
+if(Math.random()<.5)a.reverse()
+let p=a[0],q=p+[-N,N,-1,1][Math.floor(Math.random()*4)]
+if(!near(p,q))continue
+let j=a.indexOf(q)
+if(j>1)a=a.slice(0,j).reverse().concat(a.slice(j))
+}
+let first=Math.floor(Math.random()*(a.length-size+1))
+return a.slice(first,first+size)}
 let solution=[],path=[],finger=null,prev,ctx,sound=true
 function unlock(){if(!sound)return;try{ctx??=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume()}catch{}}
-function pop(i,delay=0){
+function pop(i,delay=0){i=Math.round(i*22/(solution.length-1));
 if(!sound||!ctx)return
 let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+delay
 let f=220*2**(([0,2,4,7,9][i%5]+12*Math.floor(i/5))/24)
@@ -34,7 +47,7 @@ let tip=path.at(-1),win=done()
 cells.forEach((c,n)=>{
 let k=path.indexOf(n)
 c.className=!solution.includes(n)?'off':k<0?'':(tip===n?'end':'on')+(win?' wave':n===last?' pop':'')
-c.style.setProperty('--fill','hsl('+(164+k*1.8)+' 56% 42%)');c.style.setProperty('--delay',k*23+'ms')})
+c.style.setProperty('--fill','hsl('+(164+k*40/solution.length)+' 56% 42%)');c.style.setProperty('--delay',k*(490/solution.length)+'ms')})
 $('line').setAttribute('points',path.map(n=>[50+100*x(n),50+100*y(n)].join(',')).join(' '))
 for(let [id,n] of [['origin',path[0]],['tip',tip]]){$(id).setAttribute('cx',50+100*x(n));$(id).setAttribute('cy',50+100*y(n))}
 $('count').textContent=path.length+' / '+solution.length
@@ -49,8 +62,8 @@ path.push(n);pop(path.length-1);render(n)
 if(done()){finger=null;[14,17,20].forEach((n,i)=>pop(n,.12+i*.1))}}
 function reset(){finger=null;path=[solution[0]];render()}
 function next(){let old=solution;do{solution=make()}while(solution[0]===old[0]&&old.length===solution.length&&old.every(n=>solution.includes(n)));reset()}
-function point(e){let r=board.getBoundingClientRect();return [(e.clientX-r.left)*5/r.width,(e.clientY-r.top)*5/r.height]}
-function hit([a,b]){return a>=0&&b>=0&&a<5&&b<5?Math.floor(a)+5*Math.floor(b):-1}
+function point(e){let r=board.getBoundingClientRect();return [(e.clientX-r.left)*N/r.width,(e.clientY-r.top)*N/r.height]}
+function hit([a,b]){return a>=0&&b>=0&&a<N&&b<N?Math.floor(a)+N*Math.floor(b):-1}
 board.onpointerdown=e=>{
 if(finger!==null||done()||e.button!==0)return
 unlock();prev=point(e);let n=hit(prev)
@@ -66,5 +79,10 @@ board.onpointercancel=board.onlostpointercapture=e=>{if(e.pointerId===finger)fin
 $('reset').onclick=reset;$('next').onclick=next
 $('undo').onclick=()=>{finger=null;if(path.length>1)path.pop();render()}
 $('audio').onclick=()=>{sound=!sound;$('audio').textContent=sound?'音 ON':'音 OFF';unlock();pop(1)}
-next()
+const levels=document.querySelectorAll('[data-n]')
+levels.forEach(b=>b.onclick=()=>selectLevel(Number(b.dataset.n)))
+let saved=5
+try{saved=Number(localStorage.getItem('kate.hitofude.size'))}catch{}
+selectLevel([5,6,7,8].includes(saved)?saved:5)
 </script></html>
+
