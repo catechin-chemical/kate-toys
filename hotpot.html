@@ -1,0 +1,263 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>動画でみかけるやつ２｜カテトイズ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#23483f,#0b201e);color:#ffefd1;font:16px system-ui;display:grid;place-items:center;min-height:100svh}main{width:min(94vw,610px,74svh);text-align:center;padding:10px 0}a{color:#ffedbd;text-decoration:none}header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:4px}h1{font-size:clamp(16px,5vw,26px);margin:9px 0}b,#tabs .active{color:#ffcf70}button,input{font:inherit;color:inherit;border-radius:24px;background:#ffffff08;border:1px solid #fff5;padding:8px 12px;touch-action:manipulation;cursor:pointer}button:active{transform:scale(.96)}button:disabled{opacity:.45}.gold{background:#ffdc65;color:#16382e;font-weight:bold;padding:10px 22px}.link,#tabs button{border:none;background:none;padding:7px}.link{text-decoration:underline}canvas{display:block;width:min(100%,50svh);margin:auto;touch-action:none}#msg{font-size:14px;min-height:26px;color:#d3e4d8}#tabs,#items{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#tabs button{border-radius:0;padding:6px 0}#tabs .active{border-bottom:2px solid}#items{margin:5px 0 13px}#items button{padding:7px 0;font-size:15px;user-select:none;-webkit-touch-callout:none}footer{margin-top:10px;font-size:14px}input[type=range]{width:27%;padding:0;accent-color:#ffcf70}#maker{width:50%;cursor:text;text-align:center}h2{margin:5px 0;overflow-wrap:anywhere}#stars{display:flex;justify-content:space-around;margin:16px 0;font-size:14px}#stars b{display:block;letter-spacing:1px}#pack{padding:12px 0}#audio{padding:4px 8px;font-size:13px}summary{cursor:pointer}details{font-size:14px;margin:10px;color:#d3e4d8} @media(max-width:370px){button{padding:7px}main{font-size:14px}.gold{padding:10px 14px}}
+
+
+#shelf{height:68px;display:flex;gap:5px;max-width:440px;margin:1px auto 5px;touch-action:none}
+#shelf[hidden]{display:none}
+#shelf button{position:relative;flex:1;min-width:0;padding:0;border-radius:14px;background:linear-gradient(#30564a,#16382f);color:#fff1cf;font-size:clamp(10px,3.15vw,14px);font-weight:bold;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+#shelf button:disabled{border:1px dashed #bfdec5a3;background:#102d27}
+#shelf button:disabled:after{content:'＋';position:absolute;inset:0;display:grid;place-items:center;color:#bad2bd;font-size:18px}
+#shelf canvas{width:100%;height:40px;pointer-events:none;object-fit:contain}
+#shelf span{pointer-events:none;display:block;min-height:19px}
+#air{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2}
+#pot{width:min(100%,46svh)}#msg{font-size:13px}
+@media(max-height:750px){#pot{width:min(100%,40svh)}#items button{padding:5px 0}}
+</style><canvas id="air" aria-hidden="true"></canvas><main><a href="https://catechin-chemical.github.io/kate-toys/">カテトイズ</a><header><h1>動画でみかけるやつ２</h1><span>材料 <b id="count"></b> 種</span><button id="audio">音 OFF</button></header>
+<canvas id="pot" width="840" height="840" aria-label="鍋の中を指でなぞって混ぜる"></canvas><div id="shelf"></div><div id="msg" aria-live="polite"></div>
+<section id="cook"><div id="tabs"></div><div id="items"></div><button class="gold" id="go">パッキングへ</button> <button class="link" id="auto">おまかせで完成</button>
+<footer>火力<input aria-label="火力" id="heat" type="range" value="52"><button id="undo">一つ戻す</button><button id="reset">最初から</button></footer></section>
+<section id="pack" hidden><button id="step" class="gold"></button> <button class="link" id="skip">スキップ</button></section>
+<section id="done" hidden><h2 id="title"></h2><label>作者名　<input placeholder="名無し" maxlength="16" id="maker"></label><div id="stars"></div><button id="save">画像を保存</button> <button class="gold" id="share">Xでシェア</button><br><button class="link" id="again">もう一度つくる</button></section>
+<details><summary>材料の内訳</summary><p id="recipe"></p></details></main>
+<script>
+const $=id=>document.getElementById(id), canvas=$('pot');let c=canvas.getContext('2d'),pi=Math.PI,T=2*pi
+const groups=['油脂・調味','香味野菜','唐辛子','香辛料'],foods=[
+'牛脂 鶏油 菜種油 ごま油 豆板醤 豆豉 醪糟 氷砂糖',
+'長ネギ 生姜 にんにく 玉ねぎ パクチー セロリ 大葉 みょうが',
+'二荊条 朝天椒 天鷹椒 石柱紅 印度椒 鷹の爪 小米辣 糍粑辣椒',
+'花椒 青花椒 藤椒 八角 草果 山奈 砂仁 白蔻 桂皮 丁香 小茴香 陳皮 月桂樹 肉蔻 クミン 黒胡椒'].join(' ').split(' ')
+const tips='まろやかなコク|軽やかな旨味|すっきりした油|香ばしい香り|辛い発酵みそ|発酵させた黒豆|甘い発酵もち米|ほんのり甘く|甘い香味|爽やかな辛さ|力強い香り|甘みを足す|個性的な青い香り|爽やかな香味|和の香り|清涼感|香り豊かな唐辛子|空を向いて実る唐辛子|鋭い辛味|赤い色と辛味|強い辛味|おなじみの辛味|小粒で激辛|叩いた唐辛子ペースト|舌がしびれる香り|柑橘のような痺れ|鮮烈な痺れ|スターアニス|燻したような香り|ショウガ科の香辛料|爽やかなスパイス|白いカルダモン|シナモンの仲間|クローブ|フェンネル|乾かしたみかんの皮|ローリエ|ナツメグ|土を思わせる香り|ピリッとした刺激'.split('|')
+let list=[],mode=0,angle=0,speed=0,x=60,y=38,drag=false,prev=0,stage=0,p=0,busy=false,ctx,gain,tab=2
+function sound(){
+if(!ctx){ctx=new AudioContext();let src=ctx.createBufferSource(),buf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()-.5)*(.5+.5*Math.random());src.buffer=buf;src.loop=true;gain=ctx.createGain();gain.gain.value=0;src.connect(gain).connect(ctx.destination);src.start()}
+ctx.resume();$('audio').textContent=$('audio').textContent==='音 OFF'?'音 ON':'音 OFF'}
+$('audio').onclick=sound
+function hiss(v){if(gain&&$('audio').textContent==='音 ON'){gain.gain.value=v;gain.gain.setTargetAtTime(.01,ctx.currentTime,.14)}}
+function select(n){tab=n;$('tabs').replaceChildren();$('items').replaceChildren()
+function btn(id,t,f){let b=document.createElement('button');b.textContent=t;b.onclick=f;$(id).append(b);return b}
+groups.forEach((g,i)=>btn('tabs',g,()=>select(i)).className=i===n?'active':'')
+foods.forEach((f,i)=>{if(Math.min(3,i>>3)!==n)return
+let long=false,timer,b=btn('items',f,()=>{if(long)return;if(melt<1){hint();return}enqueue(i)})
+b.disabled=melt<1;b.title=tips[i];b.oncontextmenu=e=>e.preventDefault();b.onpointerdown=()=>{long=false;timer=setTimeout(()=>{long=true;$('msg').textContent=f+'　'+tips[i]},450)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(timer);b.onkeydown=()=>long=false})}
+const amount=i=>list.filter(j=>i===j).length
+let score,red,pieces,oil
+function update(msg){
+let unique=[...new Set(list)];$('count').textContent=unique.length;$('recipe').textContent=unique.map(i=>foods[i]+' × '+amount(i)).join('、')||'材料なし'
+refreshTray()
+hint(msg)
+let hot=0,num=0,aroma=0
+for(let i of list){hot+=i===4?1:i>=16&&i<24?[1,2,3,2,4,2,4,2][i-16]:0;num+=i>=24&&i<=26?2:0;aroma+=i>=24?2:i>=8||i===3?1:0}
+score=[hot,num,Math.ceil(aroma/2)].map(v=>Math.min(5,v));red=hot;oil=list.filter(i=>i<4).length
+pieces=list.map((id,index)=>({id,index})).filter(a=>a.id>=8||a.id===4).slice(-8)
+}
+function move(e){let r=canvas.getBoundingClientRect(),a=(e.clientX-r.left)*420/r.width-210,b=(e.clientY-r.top)*420/r.height-210,l=Math.hypot(a,b),q=Math.atan2(b,a)
+if(drag&&l>22){let d=Math.atan2(Math.sin(q-prev),Math.cos(q-prev));speed=Math.max(-.14,Math.min(.14,speed*.65+d*.32));angle+=d*.26}
+prev=q;x=a*Math.min(1,135/(l||1));y=b*Math.min(1,135/(l||1))}
+canvas.onpointerdown=e=>{if(mode)return;canvas.setPointerCapture(e.pointerId);move(e);drag=true;hiss(.06)}
+canvas.onpointermove=e=>{if(drag)move(e)};canvas.onlostpointercapture=()=>drag=false
+function grad(g,s){s.forEach((v,i)=>g.addColorStop(i/(s.length-1),v));return g}
+const lin=(v,...s)=>grad(c.createLinearGradient(...v),s)
+function disk(r,f){c.fillStyle=f;c.beginPath();c.arc(0,0,r,0,T);c.fill()}
+function rect(x,y,w,h,r,f){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=f;c.fill()}
+function path(d,f){c.fillStyle=f;c.fill(new Path2D(d))}
+function food(i){
+c.save();c.shadowColor='#280a0080';c.shadowBlur=6;c.shadowOffsetY=4
+let chili=i===4||i>=16&&i<24,green=[8,12,13,14,25,26,36].includes(i)
+let shade=(...s)=>lin([0,-13,1,14],...s)
+let gold=shade('#bd873d','#ffedb3','#ffe9a5','#c87a21')
+if(chili){
+let h=[5,10,1,355,0,6,4,12][i-16]||4
+c.scale(.84+.05*(i%5),.8+.12*(i%4))
+path('M-32 -7 C-24 -19 -10 -10 2 -5 Q22 5 41 -7 Q25 12 3 11 C-15 10 -40 9 -32 -7',shade('#690e04','#ff5b19','hsl('+h+' 93% 45%)','#860700','#440701'))
+c.shadowBlur=0;path('M-34 2 Q-32 -12 -24 -12 L-27 -7 L-19 -6 L-28 -4 L-28 3 L-33 -1 Q-43 -1 -44 -12 Q-40 -5 -34 -5',shade('#bfaf48','#62641d','#454b0a'))
+path('M-25 -7 Q-18 -12 -5 -5 Q-16 -8 -20 -5Z M-3 -4 Q12 2 23 1 Q12 5 -3 -4','#fff3c5ca')
+path('M-20 5 Q-1 12 20 7 Q3 10 -20 5','#ff8c24')
+}else if(i===8||i===13||i===32){
+rect(-32,-11,61,22,3,i===32?shade('#6a2408','#bd6931','#753511','#4c1906'):lin([-30,0,28,0],'#fff1ba','#b2ca50','#44862e','#22561a'))
+c.shadowBlur=0;rect(-32,-11,61,22,3,shade('#130b0055','#ffffff67','#fffffc03','#12200088'))
+path('M-30 -6 L26 -5 L-30 -4Z M-26 2 L26 4 L18 4Z','#fff9c686')
+}else if(i===27){
+for(let n=0;n<8;n++){c.rotate(pi/4);path('M0 0 Q7 -11 27 0 Q12 12 0 0',shade('#58230a','#d78339','#772803','#391006'));c.shadowBlur=0;path('M3 0 Q14 -4 23 0 Q11 2 3 0','#6e260c')}
+}else if(green||i>=24){
+let f=green?shade('#304710','#91ab32','#516b22','#213813'):shade('#4b160a','#d58742','#843913','#4f1a0f')
+path('M-29 2 Q-11 -24 29 -3 Q6 20 -29 2',f);c.shadowBlur=0;path('M-28 2 Q-2 -3 24 -2 Q0 -2 -28 2','#ffe198c9')
+}else if(i===10||i===11){
+path('M-23 0 C-20 -18 -1 -9 19 -20 Q24 15 -1 17 Q-22 18 -23 0',grad(c.createRadialGradient(-8,-6,0,0,0,24),['#ffffed','#ffe7a3','#b16425']))
+c.shadowBlur=0;path('M-17 1 Q-17 -7 4 -10 Q-12 -4 -17 1','#fffdf0')
+}else if(i===0||i===1){
+c.scale(1,.57);disk(32,'#cfaa76');c.shadowBlur=0;c.translate(0,-8);disk(32,shade('#fffef2','#fff2cf','#f8e3b6'))
+}else{rect(-24,-13,48,26,8,i===5?shade('#834126','#371810'):gold);c.shadowBlur=0;rect(-20,-10,35,3,2,'#fff8')}
+c.restore()}
+function ripples(t){
+waves=waves.filter(a=>frameTime-a.t<820)
+for(let a of waves){
+let u=(frameTime-a.t)/820
+c.save();c.translate(a.tx,a.ty);c.globalAlpha=(1-u)*.85
+for(let j=0;j<3;j++){c.rotate(2.1);c.beginPath();c.ellipse(0,0,13+112*u,11+92*u,.2,0,1.52);c.lineWidth=1+4*(1-u);c.strokeStyle=j===1?'#ff9d35':'#ffefae';c.stroke()}
+c.restore()
+}}
+function glints(t){
+c.save()
+for(let n=0;n<13;n++){
+ c.rotate(2.39);let r=45+n*10
+ c.save();c.translate(r,0);c.rotate(.27*Math.sin(t*1.7+n));c.scale(.4+.32*Math.sin(n+t*2),.55+.35*Math.cos(t+n))
+ path('M0 -39 Q7 -13 1 35 Q2 5 0 -5 L-2 -17Z','#fffad299');c.restore()
+}
+c.restore()
+}
+
+function broth(pack,t){
+let hue=red?Math.max(2,12-red*2+Math.min(6,oil)):36,light=red?0:13
+let g=grad(c.createRadialGradient(-30,-50,10,0,0,234),[24,39,30,18].map(l=>'hsl('+hue+' 96% '+(l+light)+'%)'))
+c.fillStyle=g;c.fillRect(-220,-220,440,440)
+c.save();if(!pack)c.rotate(angle)
+for(let i=0;i<7;i++){c.rotate(2.4);c.save();c.scale(1-i*.1,1-i*.1);path('M-181 -28 C-142 -191 78 -222 161 -64 C62 -184 -120 -162 -181 -28',lin([-160,0,140,0],'#ffb53b00','#ffae3650','#fff1a424','#ff941500'));c.restore()}
+c.restore();if(!pack)glints(t)
+pieces.forEach(({id,index},i)=>{c.save();if(pack){let pos=[[63,-92],[-62,68],[45,115],[-60,-121],[-87,-21],[82,12],[0,-35],[-28,142]][i];c.translate(...pos)}else{let n=index%8,a=angle+2.4*n,r=[120,105,74,140,137,142,76,116][n]+Math.sin(t+n)*Number($('heat').value)*.11,hit=waves.find(v=>v.index===index),f=hit?Math.max(0,1-(frameTime-hit.t)/740)**2:0;c.translate(r*Math.cos(a)*(1-f)+(hit?.tx||0)*f,r*Math.sin(a)*(1-f)+(hit?.ty||0)*f)}
+c.rotate((pack?0:angle)+id*.75+i);food(id);c.restore()});if(!pack)ripples(t)}
+function wok(t){
+let metal=lin([-179,-100,171,130],'#676964','#fffef4','#888880','#373b3a','#e2e3da','#777671','#f8f9f4','#676666')
+if(c.createConicGradient)metal=grad(c.createConicGradient(.4,0,0),['#989791','#fbfdf8','#67655f','#d3d4d0','#454442','#fffcf1','#8a8a84','#484846','#e5e4db','#fff','#575757','#989791'])
+disk(208,metal);disk(204,'#353533');disk(202,metal);disk(187,'#41362a');disk(184,metal);for(let i=0;i<7;i++){c.beginPath();c.arc(0,0,188+i*2,0,T);c.strokeStyle=i%2?'#fff3':'#18181826';c.lineWidth=.6;c.stroke()}
+if(melt<1){meltOil();return}if(list.length){c.save();disk(181,'#521e06');c.clip();broth(false,t);c.restore()}
+c.save();c.translate(x,y);c.rotate(Math.atan2(209-y,205-x))
+c.shadowColor='#230e00aa';c.shadowBlur=15;c.shadowOffsetY=9
+disk(42,lin([-20,-36,22,37],'#eee','#888','#494b48','#fff'));c.shadowBlur=0
+disk(38,grad(c.createRadialGradient(12,-5,2,0,0,43),['#363732','#67645c','#dad8c8','#888']))
+c.save();c.beginPath();c.arc(0,0,36,0,T);c.clip();path('M-42 -3 Q-1 12 44 -5 L45 43 L-42 45Z',red?lin([0,0,0,38],'#fb8c24','#ae2109','#610a02'):lin([0,0,0,38],'#ffdf8d','#b15e10','#743009'));path('M-31 11 Q-16 29 17 24 Q-13 34 -31 11','#fff4bbbd');c.restore()
+rect(33,-9,375,18,7,lin([0,-9,0,9],'#40413d','#bbb','#fff','#868682','#363833'))
+c.restore()
+}
+function bag(t){
+let fill=stage===0?p:1,v=stage===1?p:stage>1?1:0,sealed=stage===2?p:stage>2?1:0
+c.save();c.rotate(.045);c.scale(1-.065*v,1)
+rect(-158,-196,316,392,9,lin([-158,0,158,0],'#dacfc4bb','#ffffff40','#ffffff18','#efffff36','#cccbbccc'))
+c.save();rect(-146,177-352*fill,292,352*fill,13,'#fff1');c.clip();broth(true,0);c.restore()
+rect(-150,-181,300,362,12,lin([-150,-40,150,20],'#ffffffe6','#ffffff10','#fff0','#fff2','#fff0','#ffffff05','#ffffff9c'))
+for(let i of [-1,1]){c.save();c.scale(i,1);c.globalAlpha=.42+.35*v;path('M-147 -176 L-128 -152 L-141 -169 L-144 -21 L-147 25Z M-145 174 L-121 148 L-142 164 L-145 70Z M-138 -125 L-109 -90 L-130 -113Z M-146 73 L-108 43 L-135 68Z','#fff');c.restore()}
+rect(-154,181,308,9,2,'#fffa');rect(-154,-191,308*sealed,11,2,'#fffd');c.restore()}
+let last=0
+function draw(ms){let dt=Math.min(2,(ms-last)/16.67);last=ms
+if(!mode){angle+=(speed+Number($('heat').value)*.00014)*dt;speed*=.972**dt}
+if(mode===2){requestAnimationFrame(draw);return}if(gain)gain.gain.setTargetAtTime(!mode&&$('audio').textContent==='音 ON'?Number($('heat').value)*.00027+Math.abs(speed)*.22:0,ctx.currentTime,.085)
+c.setTransform(2,0,0,2,420,420);c.clearRect(-210,-210,420,420)
+if(mode)bag(ms);else {frameTime=ms;overlay(ms);tickOil(dt);wok(ms*.001)}
+requestAnimationFrame(draw)}
+function view(n){mode=n;$('shelf').hidden=n!==0;['cook','pack','done'].forEach((id,i)=>$(id).hidden=n!==i);$('msg').hidden=n===2;canvas.style.width=n===2?'min(100%,43svh)':''}
+function promptStep(){$('msg').textContent=(stage+1)+' / 3　'+['袋詰め','真空引き','密封'][stage];$('step').textContent=['袋に流し込む','空気を抜く','熱で密封する'][stage];$('step').disabled=false}
+$('go').onclick=()=>{stage=p=0;view(1);promptStep()}
+$('step').onclick=()=>{if(busy)return;busy=true;$('step').disabled=true;hiss(.13);let start=performance.now()
+function run(t){if(mode!==1)return;p=Math.min(1,Math.max(0,(t-start)/800));if(p<1)return requestAnimationFrame(run);stage++;busy=false;p=0;if(stage===3)finish();else promptStep()}requestAnimationFrame(run)}
+const author=()=>($('maker').value.trim()||'名無し')+'作　火鍋の素'
+$('maker').oninput=()=>$('title').textContent=author()
+const tags=['辛味','痺れ','香り'],stars=n=>'★'.repeat(n)+'☆'.repeat(5-n)
+function finish(){if(gain)gain.gain.setTargetAtTime(0,ctx.currentTime,.03);busy=false;stage=3;view(2);$('maker').oninput();$('stars').innerHTML=tags.map((v,i)=>'<div>'+v+'<b>'+stars(score[i])+'</b></div>').join('');drawStill()}
+function drawStill(){c.setTransform(2,0,0,2,420,420);c.clearRect(-210,-210,420,420);bag(0)}
+$('auto').onclick=$('skip').onclick=finish
+$('undo').onclick=()=>{if(drops.length)return;let latest=slots.filter(Boolean).sort((a,b)=>b.seq-a.seq)[0];if(latest)slots[slots.indexOf(latest)]=null;else if(list.length>1){list.pop();waves.length=0}update()}
+$('reset').onclick=$('again').onclick=restart
+$('save').onclick=()=>{drawStill();let out=document.createElement('canvas');out.width=900;out.height=1140;let d=out.getContext('2d');d.fillStyle='#153a32';d.fillRect(0,0,900,1140);d.textAlign='center';d.fillStyle='#ffefd1';d.font='bold 32px system-ui';d.fillText('カテトイズ　動画でみかけるやつ２',450,64);d.drawImage(canvas,60,80,780,780);d.font='bold 56px system-ui';d.fillText(author(),450,932,820);d.font='34px system-ui';tags.forEach((v,i)=>{d.fillStyle='#ffefd1';d.fillText(v,170+i*280,1014);d.fillStyle='#ffdc65';d.fillText(stars(score[i]),170+i*280,1074)});let a=document.createElement('a');a.href=out.toDataURL();a.download='hotpot.png';a.click()}
+$('share').onclick=()=>{let link=location.protocol.startsWith('http')?location.href.split(/[?#]/)[0]:'https://catechin-chemical.github.io/kate-toys/'
+let text=[author(),tags.map((v,i)=>v+stars(score[i])).join('　'),'#動画でみかけるやつ２ #カテトイズ',link].join('\n');window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(text),'_blank','noopener')}
+
+const rack=$('shelf'),slots=Array(5).fill(null),drops=[];let waves=[]
+let melt=0,serial=0,frameTime=0
+const cups=slots.map((_,j)=>{
+ let b=document.createElement('button'),icon=document.createElement('canvas'),label=document.createElement('span')
+ icon.width=180;icon.height=96;b.append(icon,label);rack.append(b)
+ let start=null
+ b.onpointerdown=e=>{if(start||!slots[j])return;start={x:e.clientX,y:e.clientY,id:e.pointerId,item:slots[j]};b.setPointerCapture(e.pointerId)}
+ b.onpointermove=e=>{if(start&&start.id===e.pointerId&&start.item===slots[j])icon.style.transform='translateY('+Math.max(-66,Math.min(0,e.clientY-start.y))+'px)'}
+ b.onpointerup=e=>{if(!start||start.id!==e.pointerId)return;let dy=start.y-e.clientY,dx=e.clientX-start.x,item=start.item;start=null;icon.style.transform=''
+ if(item!==slots[j])return
+ if(dy>18&&dy>Math.abs(dx)*.65)toss(j)
+ else if(Math.abs(dx)>50)allIn(dx<0)
+ else hint('上に払うと１皿、横に払うとまとめて投入')}
+ b.onpointercancel=()=>{start=null;icon.style.transform=''}
+ b.onclick=e=>{if(e.detail===0)toss(j)}
+ b.oncontextmenu=e=>e.preventDefault()
+ return {b,icon,label}
+})
+function enqueue(id){
+ let j=slots.indexOf(null)
+ if(j<0){hint('５皿そろいました。横に払って一気に投入！');return}
+ slots[j]={id,seq:++serial};refreshTray();hint()
+}
+function restart(){
+ drops.length=waves.length=0;slots.fill(null);serial=0;list=[];melt=0;speed=angle=0;x=60;y=38;drag=false
+ $('heat').value=52;view(0);select(0);slots[2]={id:0,seq:++serial};update()
+}
+function refreshTray(){
+ cups.forEach(({b,icon,label},j)=>{
+ let item=slots[j];b.disabled=!item
+ if(b.item===item)return;b.item=item;icon.style.transform=''
+ label.textContent=item?foods[item.id]:''
+ b.setAttribute('aria-label',item?foods[item.id]+'を投入':'空き')
+ let old=c;c=icon.getContext('2d');c.setTransform(1.8,0,0,1.8,90,48);c.clearRect(-50,-27,100,54)
+ if(item){c.save();c.rotate(-.18);food(item.id);c.restore()}
+ c=old
+ })
+ let any=slots.some(Boolean)
+ $('undo').disabled=drops.length>0||melt<1||(!any&&list.length<2)
+ $('go').disabled=$('auto').disabled=melt<1||any||drops.length>0
+}
+function hint(msg){
+ $('msg').textContent=msg||(melt<1?(!list.length?'まずは中央の牛脂を上にフリック':Number($('heat').value)===0?'火力を上げて牛脂を溶かそう':'火力を上げると早く溶けます　'+Math.floor(melt*100)+'%'):slots.some(Boolean)?'↑ １皿ずつ投入　／　横に払って一気に投入':'材料を５皿まで並べよう　／　長押しで説明')
+}
+function allIn(reverse){
+ let order=[0,1,2,3,4];if(reverse)order.reverse()
+ let n=0;for(let j of order)if(slots[j])toss(j,n++*80)
+}
+function toss(j,delay=0){
+ if(!slots[j]||mode)return
+ let {id,seq}=slots[j],r=canvas.getBoundingClientRect(),b=cups[j].icon.getBoundingClientRect(),k=420/r.width
+ slots[j]=null
+ drops.push({id,seq,t:performance.now()+delay,x:(b.left+b.width/2-r.left)*k-210,y:(b.top+b.height/2-r.top)*k-210,tx:melt?(j-2)*46:0,ty:melt?Math.sin(seq*2.4)*76:0})
+ refreshTray();hint('投入中…')
+}
+function airborne(ms){
+ for(let i=0;i<drops.length;){
+ let a=drops[i],u=Math.min(1,Math.max(0,(ms-a.t)/310))
+ if(u===1){
+ drops.splice(i,1);list.push(a.id);speed=Math.min(.08,speed+.014);hiss(.32)
+ if(melt===1){waves.push({...a,t:ms,index:list.length-1});if(waves.length>10)waves.shift()}
+ update(melt===1&&!slots.some(Boolean)&&!drops.length?foods[a.id]+' × '+amount(a.id)+'　'+tips[a.id]:null)
+ continue}
+ 
+ let f=1+.38*Math.sin(pi*u)
+ c.save();c.translate(a.x+(a.tx-a.x)*u,a.y+(a.ty-a.y)*u-60*Math.sin(pi*u));c.scale(f,f);c.rotate(u*3.5);food(a.id);c.restore();i++
+ }
+}
+
+function meltOil(){
+ disk(182,grad(c.createRadialGradient(-48,-60,10,0,0,220),['#ece7dc','#abaeab','#797977','#353735']))
+ if(!list.length)return
+ c.save();disk(181,'#0000');c.clip()
+ let r=182*Math.sqrt(melt)
+ if(r>0)disk(r,grad(c.createRadialGradient(-r*.33,-r*.3,0,0,0,r),['#fff0a8','#edb751','#cc791d','#ffda7f']))
+ c.rotate(angle);c.translate(-16,5);c.scale(Math.sqrt(1-melt),Math.sqrt(1-melt)*.88)
+ c.shadowBlur=16;c.shadowColor='#4e230985';c.shadowOffsetY=9;disk(75,'#c9a169')
+ c.shadowBlur=0;c.shadowOffsetY=0;c.translate(0,-12);disk(75,lin([-45,-45,45,45],'#fffef6','#fff5d7','#e9d4ad'))
+ c.restore()
+}
+function tickOil(dt){
+ if(melt>=1||!list.length)return
+ melt=Math.min(1,melt+dt*Number($('heat').value)*(drag?1.65:1)/15000)
+ if(melt===1){select(2);update('牛脂が溶けました。次の材料をタップ！');hiss(.1)}
+ else if(!$('msg').textContent.includes(Math.floor(melt*100)+'%')||Number($('heat').value)===0)hint()
+}
+
+function overlay(ms){
+ let air=$('air')
+ if(!drops.length){if(!air.hidden)air.hidden=true;return}
+ air.hidden=false
+ let r=canvas.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1),k=d*r.width/420
+ if(air.width!==Math.round(innerWidth*d)||air.height!==Math.round(innerHeight*d)){air.width=Math.round(innerWidth*d);air.height=Math.round(innerHeight*d)}
+ let old=c;c=air.getContext('2d');c.resetTransform();c.clearRect(0,0,air.width,air.height)
+ c.setTransform(k,0,0,k,d*(r.left+r.width/2),d*(r.top+r.height/2));airborne(ms);c=old
+}
+restart();requestAnimationFrame(draw)
+</script></html>
+
+
