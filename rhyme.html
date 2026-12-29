@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>韻踏みギャグセンチェッカー｜カテトイズ</title>
-<meta name="description" content="全5問、いちばん笑える韻を選ぼう。友達と笑いのツボを比べるミニゲーム。">
-<meta property="og:title" content="韻踏みギャグセンチェッカー">
-<meta property="og:description" content="全5問。あなたと友達の笑いのツボは何％一致する？">
+<title>韻踏みギャグセンチェッカー試作版｜カテトイズ</title>
+<meta name="description" content="5問・20問、いちばん笑える韻を選ぼう。友達と笑いのツボを比べるミニゲーム。">
+<meta property="og:title" content="韻踏みギャグセンチェッカー試作版">
+<meta property="og:description" content="5問・20問。あなたと友達の笑いのツボは何％一致する？">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#10362e">
 <style>
@@ -18,13 +18,13 @@ header{display:flex;align-items:center;justify-content:space-between;margin-bott
 a{color:inherit;text-decoration:none}header a{font-size:13px;font-weight:700}
 small,.muted{font-size:13px;color:var(--muted);line-height:1.6}
 h1{margin:0 0 18px;text-align:center;font-size:clamp(23px,6.5vw,32px);line-height:1.35;letter-spacing:.02em}
-h1 span{color:var(--accent)}
+h1 span{color:var(--accent)}h1 .edition{display:block;color:var(--muted);font-size:14px;font-weight:700;margin-top:3px;letter-spacing:.08em}
 h2,p{margin:0}h2{font-size:21px}p{line-height:1.65}
 #panel{padding:18px;border:1px solid var(--line);border-radius:24px;background:#0c2b25a6;box-shadow:0 14px 34px #0002;overflow-wrap:anywhere}
 .center{text-align:center}
 button,input{font:inherit}button,a.action{display:block;width:100%;border:1px solid var(--line);border-radius:15px;padding:14px 12px;background:#ffffff08;color:var(--cream);font-weight:700;cursor:pointer;touch-action:manipulation;text-align:center;-webkit-tap-highlight-color:transparent}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-button:active,a.action:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:default}button:active,a.action:active{transform:translateY(1px)}
 button.primary,a.primary{background:var(--accent);color:#163d30;border-color:transparent;box-shadow:inset 0 -3px #c5a544}
 a.x{background:#080d0d;color:#fff;border-color:#ffffff44}
 button.subtle{font-weight:500;font-size:14px;padding:10px}
@@ -60,18 +60,26 @@ footer{text-align:center;margin-top:16px;font-size:12px;color:var(--muted)}
 .error{color:#ffd1ab;font-size:14px;margin-bottom:14px}
 @media(max-width:360px){#panel{padding:12px}.options button{font-size:17px}.entry{padding:8px 5px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+.mode-label{margin:0}.mode-select{display:grid;gap:7px}
+button.mode-option{padding:11px 7px;border-color:#729187;background:#19483c;font-size:15px}
+button.mode-option.selected{border-color:var(--accent);background:var(--accent);color:#17382f;box-shadow:inset 0 -2px #c5a544}
+.mode-lock{border:1px solid #729187;border-radius:12px;padding:10px;color:var(--accent);font-weight:750}
+.progress.long{grid-template-columns:repeat(20,minmax(0,1fr));gap:2px}
+.markers.long{display:grid;grid-template-columns:repeat(10,minmax(0,29px));gap:4px}
+.markers.long .marker{width:100%;height:29px;font-size:16px;border-radius:7px}
 </style>
 </head><body>
 <main>
 <header><a href="./index.html">‹ カテトイズ</a><small>TOY 006</small></header>
-<h1><span>韻踏み</span><br>ギャグセンチェッカー</h1>
+<h1><span>韻踏み</span><br>ギャグセンチェッカー<small class="edition">試作版</small></h1>
 <section id="panel" aria-live="polite"></section>
 <footer>笑いのツボは人それぞれ。</footer>
 </main>
 <script>
 'use strict';
 // IDs and answer indices are stable. Append new questions; do not reorder existing entries.
-const BANK=[
+const BANK_V1=[
 ['おはよう',['お砂糖','野良ゾウ','お雑煮','小鳩','土鍋ごはん']],
 ['ありがとう',['かりんとう','アリ地獄','イカ納豆','甘納豆','祭り太鼓']],
 ['最高',['大砲','細胞','内臓','解剖','埋葬']],
@@ -103,22 +111,78 @@ const BANK=[
 ['結婚',['鉄骨','別荘','鉄砲','血痕','結晶']],
 ['乾燥',['肝臓','断層','伴奏','山荘','暖房']]
 ];
-// Stable URL format: v=1 plus compact payload with question IDs, names and picks.
+// Version 1 links use the original unchanged question list. All new challenges use version 2.
+const BANK_V2=[
+["元気",["便器","ペンキ","メンチ","電気","年忌"]],
+["最高",["大砲","内臓","細胞","解剖","埋葬"]],
+["運動",["寸胴","文豪","軍曹","群像","無人島"]],
+["納得",["猛毒","消毒","朗読","蝋燭","暴走族"]],
+["残念",["顔面","乾麺","断面","断線","観念"]],
+["了解",["妖怪","氷塊","崩壊","町内会","境界"]],
+["天才",["洗剤","ぜんざい","変態","白菜","前菜"]],
+["乾杯",["眼帯","山菜","残骸","大喝采","惨敗"]],
+["反省",["眼底","関税","酸性","慢性","安静"]],
+["健康",["線香","蓮根","天丼","電灯","剣豪"]],
+["優勝",["重曹","柔道","空調","重症","急上昇"]],
+["緊張",["人形","心臓","貧乏","印籠","信号"]],
+["大好き",["台拭き","タイツ","鯛釣り","貝むき","アイスティー"]],
+["絶対",["石灰","接待","熱帯","撤退","でっかい"]],
+["合格",["上顎骨（じょうがくこつ）","甲殻","暴発","大三角","膠着"]],
+["感動",["肝臓","残像","暖房","頑丈","胆嚢"]],
+["おやすみ",["親指","お刺身","子ダヌキ","おむすび","粗大ゴミ"]],
+["安心",["肝心","三振","斬新","軟禁","単身"]],
+["爆笑",["白鳥","着床","学長","白桃","落葉"]],
+["大変",["海鮮","配線","大便","内線","外伝"]],
+["ただいま",["まな板","赤イカ","片膝","腹痛（はらいた）","硬いパン"]],
+["退屈",["大仏","怪物","採掘","内服","排出"]],
+["真剣",["金券","沈殿","人間","神殿","陰険"]],
+["お見事",["おしるこ","飲み物","お仕事","鶏もも","鬼ごっこ"]],
+["順調",["文鳥","群馬県庁","勲章","糞尿","純情"]],
+["まだまだ",["肩幅","マダガスカル","バナナ","アナグマ","カサカサ"]],
+["最悪",["大学","体格","快楽","開幕","対角"]],
+["変身",["免震","エンジン","検診","天津","レンチン"]],
+["完璧",["岩壁","岩石","満席","斬撃","反撃"]],
+["お待たせ",["ゴマだれ","そら豆","お任せ","おならで","オカワカメ"]],
+["さすが",["ラクダ","マグマ","バズーカ","株価","桜"]],
+["おいしい",["小石","お尻","ポリシー","砥石","恋しい"]],
+["当然",["放電","光線","高専","冒険","公園"]],
+["微妙",["地蔵","脂肪","奇病","偽造","違法"]],
+["ご苦労",["黒糖","毒草","国宝","北欧","独房"]],
+["またね",["わかめ","タガメ","アカメ","魚の目","斜め"]],
+["無理",["グミ","ズッキーニ","栗","ウニ","ブリ"]],
+["それな",["オペラ","小枝","ポテサラ","小ネタ","お手玉"]],
+["結局",["鉄骨","絶食","結束","血色","鉄砲"]],
+["満足",["山賊","監獄","監督","単独","反則"]],
+["不思議",["すり身","むき身","蒸し器","くぎ煮","無利子"]],
+["集中",["牛乳","乳牛","九州","中枢","吸収"]],
+["再会",["徘徊","災害","解体","大敗","ハイハイ"]],
+["快適",["懐石","外敵","採石","内壁","大敵"]],
+["適当",["石像","積層","鉄塔","石膏","ネギ坊主"]],
+["おはよう",["お砂糖","野良ゾウ","トラ模様","戸惑う","ボラ漁"]],
+["感謝",["パンダ","サンバ","担架","サンマ","短歌"]],
+["本気",["ゾンビ","トンビ","盆地","ぼんじり","のんき"]],
+["冗談",["羊羹","砲丸","溶岩","老眼","氷山"]],
+["絶好調",["鉄工場","鉄鉱床","説教調","別行動","熱膨張"]]
+];
+const VERSION=2;
+const bankFor=v=>v===1?BANK_V1:v===2?BANK_V2:null;
 const PUBLIC='https://catechin-chemical.github.io/kate-toys/rhyme.html';
-const N=5, panel=document.getElementById('panel');
+const MODES=[5,20], panel=document.getElementById('panel');
 const ranks=['別々の惑星出身','笑いの異文化交流','たまに通じ合う','ギャグ盟友','笑いの双子','脳みそ共有疑惑'];
 let session=null, timer=null;
 const ownName=n=>String(n||'').trim().slice(0,24);
 const displayName=n=>ownName(n)||'プレイヤー';
-function randomIds(){const pool=BANK.map((_,i)=>i);for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}return pool.slice(0,N)}
+function randomIds(total=5){const pool=BANK_V2.map((_,i)=>i);for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}return pool.slice(0,total)}
 function pack(data){const bytes=new TextEncoder().encode(JSON.stringify(data));return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function unpack(token){if(!token||token.length>1500||!/^[A-Za-z0-9_-]+$/.test(token))throw Error('invalid token');return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(token.replace(/-/g,'+').replace(/_/g,'/')),s=>s.charCodeAt(0))))}
-function validPicks(p){return Array.isArray(p)&&p.length===N&&p.every(a=>Number.isInteger(a)&&a>=0&&a<5)}
-function valid(d,type){return d&&d.v===1&&Array.isArray(d.q)&&d.q.length===N&&new Set(d.q).size===N&&d.q.every(i=>Number.isInteger(i)&&i>=0&&i<BANK.length)&&validPicks(d.a)&&(typeof d.n==='string'&&d.n.length<=24)&&(type!=='r'||(validPicks(d.b)&&typeof d.m==='string'&&d.m.length<=24))}
+function validPicks(p,total){return Array.isArray(p)&&p.length===total&&p.every(a=>Number.isInteger(a)&&a>=0&&a<5)}
+function valid(d,type){return d&&bankFor(d.v)!==null&&Array.isArray(d.q)&&(d.v===1?d.q.length===5:MODES.includes(d.q.length))&&new Set(d.q).size===d.q.length&&d.q.every(i=>Number.isInteger(i)&&i>=0&&i<bankFor(d.v).length)&&validPicks(d.a,d.q.length)&&(typeof d.n==='string'&&d.n.length<=24)&&(type!=='r'||(validPicks(d.b,d.q.length)&&typeof d.m==='string'&&d.m.length<=24))}
 function base(){return /^https?:$/.test(location.protocol)?location.origin+location.pathname:PUBLIC}
 function link(type,data){return base()+'?'+type+'='+pack(data)}
-function sharedLink(type,data){const text=type==='c'?'私と笑いのツボは何％一致する？':'笑いのツボ一致率 '+matches(data)*20+'％！';return 'https://twitter.com/intent/tweet?text='+encodeURIComponent(text+'\n#韻踏みギャグセンチェッカー #カテトイズ\n'+link(type,data))}
+function sharedLink(type,data){const text=(type==='c'?'私と笑いのツボは何％一致する？':'笑いのツボ一致率 '+percent(data)+'％！')+(data.q.length===20?'（バリクソ暇人20問モード）':'');return 'https://twitter.com/intent/tweet?text='+encodeURIComponent(text+'\n#韻踏みギャグセンチェッカー #カテトイズ\n'+link(type,data))}
 function matches(d){return d.a.reduce((sum,a,i)=>sum+Number(a===d.b[i]),0)}
+function percent(d){return Math.round(matches(d)*100/d.q.length)}
+function rankIndex(d){const p=percent(d);return p===0?0:p===100?5:Math.max(1,Math.min(4,Math.floor(p/20)))}
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
 function add(parent,tag,cls,txt){const e=el(tag,cls,txt);parent.append(e);return e}
 function btn(parent,text,fn,cls=''){const b=add(parent,'button',cls,text);b.type='button';b.addEventListener('click',fn);return b}
@@ -128,52 +192,70 @@ function home(opponent=null,error=''){
  clear();session=null;
  const top=add(panel,'div','center');
  if(error)add(top,'p','error',error);
- add(top,'div','flag',opponent?'挑戦状が届きました':'全5問');
+ add(top,'div','flag',opponent?'挑戦状が届きました':'選べる2つのモード');
  add(top,'h2','',opponent?displayName(opponent.n)+'さんと比較':'笑いのツボをチェック');
- add(top,'p','note',opponent?'同じ5問に答えると、最後に相性がわかります。':'お題に続けて、一番面白いと思う言葉を選ぼう。');
+ add(top,'p','note',opponent?'同じ'+opponent.q.length+'問に答えると、最後に相性がわかります。':'50問の中からランダム出題。一番面白いと思う言葉を選ぼう。');
  const form=add(panel,'form','stack space');
+ let total=opponent?opponent.q.length:5;
+ if(!opponent){
+  add(form,'label','mode-label','問題数');
+  const modes=add(form,'div','mode-select');
+  const modeButtons=MODES.map(n=>{
+   const b=btn(modes,n===5?'基本の5問モード':'バリクソ暇人20問モード',()=>{
+    total=n;modeButtons.forEach((button,j)=>{button.setAttribute('aria-pressed',String(MODES[j]===n));button.classList.toggle('selected',MODES[j]===n)});
+   },'mode-option'+(n===total?' selected':''));
+   b.setAttribute('aria-pressed',String(n===total));return b;
+  });
+ }else add(form,'p','mode-lock center',total===20?'バリクソ暇人20問モード':'基本の5問モード');
  const label=add(form,'label','','表示名（任意）');label.htmlFor='name';
  const input=add(form,'input','');input.id='name';input.maxLength=24;input.placeholder='名無しでもOK';input.autocomplete='nickname';
  const start=add(form,'button','primary',opponent?'挑戦する':'はじめる');start.type='submit';
- form.addEventListener('submit',e=>{e.preventDefault();session={name:ownName(input.value),q:opponent?opponent.q.slice():randomIds(),picks:[],opponent};question()});
+ form.addEventListener('submit',e=>{e.preventDefault();session={v:opponent?opponent.v:VERSION,name:ownName(input.value),q:opponent?opponent.q.slice():randomIds(total),picks:Array(total).fill(null),index:0,opponent};question()});
  if(opponent)btn(panel,'新しい挑戦状を作る',()=>{resetUrl();home()},'subtle space');
 }
 function question(){
- clear();const s=session,index=s.picks.length,id=s.q[index],item=BANK[id];let locked=false;
- const info=add(panel,'div','question-info');add(info,'small','','第 '+(index+1)+' / 5 問');add(info,'small','',s.opponent?'フレンドと比較':'挑戦状を作成中');
- const prog=add(panel,'div','progress');prog.setAttribute('aria-label',(index+1)+'問目');for(let i=0;i<N;i++)add(prog,'i',i<index?'done':i===index?'now':'');
- const prompt=add(panel,'div','prompt');add(prompt,'strong','',item[0]+'、');add(prompt,'span','blank','？？？');
+ clear();const s=session,total=s.q.length,index=s.index,id=s.q[index],item=bankFor(s.v)[id];let locked=false;
+ const info=add(panel,'div','question-info');add(info,'small','','第 '+(index+1)+' / '+total+' 問');add(info,'small','',s.opponent?'フレンドと比較':'挑戦状を作成中');
+ const prog=add(panel,'div','progress'+(total===20?' long':''));prog.setAttribute('aria-label',(index+1)+' / '+total+'問目');for(let i=0;i<total;i++)add(prog,'i',i<index?'done':i===index?'now':'');
+ const prompt=add(panel,'div','prompt');add(prompt,'strong','',item[0]+'、');add(prompt,'span','blank',s.picks[index]===null?'？？？':item[1][s.picks[index]]);
  const options=add(panel,'div','options');
  item[1].forEach((choice,i)=>{const b=btn(options,'',()=>{
-  if(locked)return;locked=true;s.picks.push(i);b.classList.add('selected');prompt.lastChild.textContent=choice;
-  for(const other of options.children)other.disabled=true;
-  timer=setTimeout(()=>{timer=null;if(session!==s)return;if(s.picks.length<N)question();else complete(s)},330);
- });add(b,'span','letter',String.fromCharCode(65+i));add(b,'span','',choice);b.setAttribute('aria-label',choice)});
- add(panel,'p','note','一番ツボに入った言葉を選んでね。');
+  if(locked)return;locked=true;s.picks[index]=i;
+  for(const other of options.children){other.classList.remove('selected');other.disabled=true;other.setAttribute('aria-pressed','false')}
+  b.classList.add('selected');b.setAttribute('aria-pressed','true');prompt.lastChild.textContent=choice;back.disabled=true;
+  timer=setTimeout(()=>{timer=null;if(session!==s)return;if(index<total-1){s.index++;question()}else complete(s)},330);
+ });add(b,'span','letter',String.fromCharCode(65+i));add(b,'span','',choice);b.setAttribute('aria-label',choice);b.setAttribute('aria-pressed',String(s.picks[index]===i));if(s.picks[index]===i)b.classList.add('selected')});
+ const back=btn(panel,'‹ 一問戻る',()=>{if(!locked&&s.index>0){s.index--;question()}},'subtle space');back.disabled=index===0;
+ add(panel,'p','note',s.picks[index]===null?'一番ツボに入った言葉を選んでね。':'選び直すか、同じ回答をタップして進もう。');
 }
 function complete(s){
- const own={v:1,q:s.q.slice(),n:s.name,a:s.picks.slice()};
- if(!s.opponent){creator(own);return}
- const data={...s.opponent,m:s.name,b:s.picks.slice()};result(data);
+ const own={v:s.v,q:s.q.slice(),n:s.name,a:s.picks.slice()};
+ if(!s.opponent){creator(own,s);return}
+ const data={...s.opponent,m:s.name,b:s.picks.slice()};result(data,s);
  if(/^https?:$/.test(location.protocol)){try{history.replaceState(null,'','?r='+pack(data))}catch{}}
 }
-function creator(d){
- clear();const top=add(panel,'div','center');
- add(top,'div','flag','回答完了');add(top,'h2','','友達と比べてみよう！');add(top,'p','note','挑戦状を開いた人は、同じ5問に答えます。');
- const list=add(panel,'div','list');
- d.q.forEach((id,i)=>{const item=BANK[id],r=add(list,'div','entry single');add(r,'span','',item[0]+'、');add(r,'strong','',item[1][d.a[i]])});
- const actions=add(panel,'div','stack');share(actions,'c',d);btn(actions,'もう一度遊ぶ',()=>{resetUrl();home()},'subtle');add(panel,'p','note','投稿には回答が入った専用リンクが付きます。');
+function reviewLast(s){
+ if(!s)return;session=s;s.index=s.q.length-1;
+ if(s.opponent&&/^https?:$/.test(location.protocol)){try{history.replaceState(null,'','?c='+pack(s.opponent))}catch{}}
+ question();
 }
-function result(d){
+function creator(d,s){
+ clear();const top=add(panel,'div','center');
+ add(top,'div','flag','回答完了');add(top,'h2','','友達と比べてみよう！');add(top,'p','note','挑戦状を開いた人は、同じ'+d.q.length+'問に答えます。');
+ const list=add(panel,'div','list');
+ d.q.forEach((id,i)=>{const item=bankFor(d.v)[id],r=add(list,'div','entry single');add(r,'span','',item[0]+'、');add(r,'strong','',item[1][d.a[i]])});
+ const actions=add(panel,'div','stack');share(actions,'c',d);if(s)btn(actions,'‹ 最後の回答を選び直す',()=>reviewLast(s),'subtle');btn(actions,'もう一度遊ぶ',()=>{resetUrl();home()},'subtle');add(panel,'p','note','投稿には回答が入った専用リンクが付きます。');if(d.q.length===20)panel.insertBefore(actions,list);
+}
+function result(d,s=null){
  clear();session=null;const top=add(panel,'div','center');
- const count=matches(d);add(top,'div','flag','笑いのツボ一致率');const big=add(top,'div','big',String(count*20));add(big,'small','','%');
- add(top,'p','result-title',ranks[count]);add(top,'p','note', '5問中'+count+'問一致');
- const markers=add(top,'div','markers');d.a.forEach((a,i)=>{const m=add(markers,'span','marker'+(a===d.b[i]?' match':''),a===d.b[i]?'○':'×');m.setAttribute('aria-label','第'+(i+1)+'問 '+(a===d.b[i]?'一致':'不一致'))});
+ const count=matches(d),total=d.q.length;add(top,'div','flag','笑いのツボ一致率');const big=add(top,'div','big',String(percent(d)));add(big,'small','','%');
+ add(top,'p','result-title',ranks[rankIndex(d)]);add(top,'p','note', total+'問中'+count+'問一致');
+ const markers=add(top,'div','markers'+(total===20?' long':''));d.a.forEach((a,i)=>{const m=add(markers,'span','marker'+(a===d.b[i]?' match':''),a===d.b[i]?'○':'×');m.setAttribute('aria-label','第'+(i+1)+'問 '+(a===d.b[i]?'一致':'不一致'))});
  const names=add(panel,'div','names');add(names,'span','',displayName(d.n));add(names,'span','','VS');add(names,'span','',displayName(d.m));
  const list=add(panel,'div','list');
- d.q.forEach((id,i)=>{const item=BANK[id],r=add(list,'div','entry');add(r,'div','topic',item[0]+'、');const duo=add(r,'div','duo');add(duo,'span','',item[1][d.a[i]]);add(duo,'span',d.a[i]===d.b[i]?'match':'muted',d.a[i]===d.b[i]?'○':'×');add(duo,'span','',item[1][d.b[i]])});
- const actions=add(panel,'div','stack');share(actions,'r',d);btn(actions,'自分も挑戦状を作る',()=>{resetUrl();home()},'primary');
- add(panel,'p','note','結果をXに投稿すると、挑戦状を作った人も確認できます。');
+ d.q.forEach((id,i)=>{const item=bankFor(d.v)[id],r=add(list,'div','entry');add(r,'div','topic',item[0]+'、');const duo=add(r,'div','duo');add(duo,'span','',item[1][d.a[i]]);add(duo,'span',d.a[i]===d.b[i]?'match':'muted',d.a[i]===d.b[i]?'○':'×');add(duo,'span','',item[1][d.b[i]])});
+ const actions=add(panel,'div','stack');share(actions,'r',d);if(s)btn(actions,'‹ 最後の回答を選び直す',()=>reviewLast(s),'subtle');btn(actions,'自分も挑戦状を作る',()=>{resetUrl();home()},'primary');
+ add(panel,'p','note','結果をXに投稿すると、挑戦状を作った人も確認できます。');if(total===20)panel.insertBefore(actions,names);
 }
 function resetUrl(){if(/^https?:$/.test(location.protocol))history.replaceState(null,'',location.pathname)}
 function boot(){const p=new URLSearchParams(location.search),type=p.has('r')?'r':p.has('c')?'c':null;if(!type){home();return}try{const d=unpack(p.get(type));if(!valid(d,type))throw Error('invalid data');if(type==='r')result(d);else home(d)}catch{home(null,'リンクを読み込めませんでした。新しく始められます。')}}
@@ -181,3 +263,4 @@ boot();
 </script>
 </body>
 </html>
+
